@@ -258,6 +258,9 @@
 </head>
 <body data-theme="floral" class="font-sans antialiased selection:bg-cochineal selection:text-white overflow-x-hidden">
 
+    <!-- Archivo de audio MP3 subido al repositorio (musica.mp3) -->
+    <audio id="bg-music" src="musica.mp3" loop preload="auto"></audio>
+
     <!-- =====================================================================
          NAVEGACIÓN MINIMALISTA SUPERIOR + SELECTOR DE AMBIENTE + AUDIO
          ===================================================================== -->
@@ -291,8 +294,8 @@
                     </svg>
                 </div>
 
-                <!-- Botón discreto de música ambiental (Web Audio API) -->
-                <button id="audio-btn" type="button" aria-label="Reproducir o pausar música ambiental"
+                <!-- Botón discreto de canción de fondo (musica.mp3) -->
+                <button id="audio-btn" type="button" aria-label="Reproducir o pausar canción"
                     class="group flex items-center gap-2 px-3.5 py-1.5 rounded-full border theme-border glass-card hover:border-champagne transition-all cursor-pointer shrink-0">
                     <div id="audio-waves" class="flex items-center gap-[2px] h-3">
                         <span class="w-[2px] h-3 bg-cochineal rounded-full origin-bottom scale-y-50 transition-transform"></span>
@@ -850,7 +853,7 @@
     </div>
 
     <!-- =====================================================================
-         SCRIPTS: SELECTOR DE AMBIENTE, WEB AUDIO API, COUNTDOWN, WHATSAPP
+         SCRIPTS: SELECTOR DE AMBIENTE, REPRODUCTOR MP3, COUNTDOWN, WHATSAPP
          ===================================================================== -->
     <script>
         // =========================================================================
@@ -895,78 +898,29 @@
         }
 
         // =========================================================================
-        // 2. MÚSICA AMBIENTAL MINIMALISTA (WEB AUDIO API SIN DEPENDENCIAS EXTERNAS)
+        // 2. REPRODUCTOR DE CANCIÓN REAL (musica.mp3)
         // =========================================================================
-        let audioCtx = null;
-        let isAudioPlaying = false;
-        let chordInterval = null;
-        let stepIndex = 0;
+        const bgMusic = document.getElementById("bg-music");
+        const audioBtn = document.getElementById("audio-btn");
+        const audioWaves = document.getElementById("audio-waves");
+        const audioStatus = document.getElementById("audio-status");
 
-        // Progresión cálida de piano/arpa ambiental (Re Mayor9 -> Si menor7 -> Sol Maj7 -> La6)
-        const ambientChords = [
-            [293.66, 369.99, 440.00, 554.37], // Dmaj9
-            [246.94, 293.66, 369.99, 440.00], // Bm7
-            [196.00, 293.66, 369.99, 493.88], // Gmaj7
-            [220.00, 329.63, 369.99, 440.00]  // A6
-        ];
+        bgMusic.volume = 0.65;
 
-        function playWarmArpeggio(freqs) {
-            if (!audioCtx || !isAudioPlaying) return;
-            const now = audioCtx.currentTime;
-
-            freqs.forEach((freq, idx) => {
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-
-                osc.type = "sine";
-                osc.frequency.setValueAtTime(freq, now + idx * 0.22);
-
-                // Envolvente suave tipo arpa/piano eléctrico
-                gain.gain.setValueAtTime(0.0001, now + idx * 0.22);
-                gain.gain.exponentialRampToValueAtTime(0.035, now + idx * 0.22 + 0.12);
-                gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.22 + 3.2);
-
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-
-                osc.start(now + idx * 0.22);
-                osc.stop(now + idx * 0.22 + 3.3);
-            });
-        }
-
-        function toggleAmbientAudio() {
-            const waves = document.getElementById("audio-waves");
-            const status = document.getElementById("audio-status");
-
-            if (!isAudioPlaying) {
-                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-                if (!audioCtx) {
-                    audioCtx = new AudioContextClass();
-                }
-                if (audioCtx.state === "suspended") {
-                    audioCtx.resume();
-                }
-
-                isAudioPlaying = true;
-                waves.classList.add("wave-active");
-                status.textContent = "Pausar";
-
-                playWarmArpeggio(ambientChords[stepIndex % ambientChords.length]);
-                stepIndex++;
-
-                chordInterval = setInterval(() => {
-                    playWarmArpeggio(ambientChords[stepIndex % ambientChords.length]);
-                    stepIndex++;
-                }, 3400);
+        audioBtn.addEventListener("click", () => {
+            if (bgMusic.paused) {
+                bgMusic.play().then(() => {
+                    audioWaves.classList.add("wave-active");
+                    audioStatus.textContent = "Pausar";
+                }).catch(() => {
+                    showToast("Sube el archivo musica.mp3 a tu repositorio");
+                });
             } else {
-                isAudioPlaying = false;
-                clearInterval(chordInterval);
-                waves.classList.remove("wave-active");
-                status.textContent = "Sonido";
+                bgMusic.pause();
+                audioWaves.classList.remove("wave-active");
+                audioStatus.textContent = "Sonido";
             }
-        }
-
-        document.getElementById("audio-btn").addEventListener("click", toggleAmbientAudio);
+        });
 
         // =========================================================================
         // 3. CUENTA REGRESIVA EN VIVO
